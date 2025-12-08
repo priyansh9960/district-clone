@@ -23,6 +23,8 @@ import BookingsPage from './components/BookingsPage';
 import SupportForm from './components/SupportForm';
 import AuthPage from './components/AuthPage';
 import MoviesPage from './components/MoviesPage';
+import ActivitiesBanner from './components/ActivitiesBanner';
+import ActivityDetailPage from './components/ActivityDetailPage';
 
 // Import data
 import { initialData } from './data/mockData';
@@ -321,7 +323,8 @@ function App() {
           <Route path="/bookings" element={<BookingsPage />} />
           <Route path="/support" element={<SupportForm />} />
           <Route path="/auth" element={<AuthPage />} />
-          <Route path="/activities" element={<><Banner /><div className="container"><h1>Activities</h1></div></>} />
+          <Route path="/activities" element={<><div className="banner-container-wrapper"><ActivitiesBanner /></div><div className="container"><h1>Activities</h1></div></>} />
+          <Route path="/activities/:id" element={<ActivityDetailPage />} />
           <Route path="/stores" element={<div className="container"><h1>Stores Page - Coming Soon</h1></div>} />
         </Routes>
 

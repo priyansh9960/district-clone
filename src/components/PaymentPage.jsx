@@ -15,7 +15,24 @@ const PaymentPage = () => {
   try { booking = JSON.parse(localStorage.getItem('currentBooking')); } catch {}
 
   const summary = useMemo(() => {
-    if (!booking || !booking.seats || !booking.cinema) return null;
+    if (!booking || !booking.cinema) return null;
+
+    // Activity bookings: no seats, use a flat amount from amountEstimate
+    if (booking.movie && booking.movie.type === 'activity') {
+      const base = Number(booking.amountEstimate || 0) || 0;
+      const gst = Math.round(base * 0.18);
+      const convenience = 25;
+      const total = base + gst + convenience;
+      return {
+        items: [{ id: booking.slug, price: base }],
+        subtotal: base,
+        gst,
+        convenience,
+        total,
+      };
+    }
+
+    if (!booking.seats) return null;
     const items = booking.seats.map((s) => ({ id: s, price: priceForSeat(s, booking.cinema.type) }));
     const subtotal = items.reduce((a, b) => a + b.price, 0);
     const gst = Math.round(subtotal * 0.18);
@@ -87,7 +104,16 @@ const PaymentPage = () => {
         <div className="payment-card">
           <div className="payment-header">
             <div className="payment-title">Payment</div>
-            <div className="payment-meta">{booking.movie.title} • {booking.date.wk}, {booking.date.day} {booking.date.month} • {booking.time.label}</div>
+            <div className="payment-meta">
+              {booking.movie.title}
+              {booking.movie.type === 'activity' ? (
+                <>  • {booking.cinema.name}</>
+              ) : (
+                booking.date && booking.time && booking.time.label && (
+                  <> • {booking.date.wk}, {booking.date.day} {booking.date.month} • {booking.time.label}</>
+                )
+              )}
+            </div>
           </div>
 
           <div className="confirm-amount">

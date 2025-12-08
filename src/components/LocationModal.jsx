@@ -3,6 +3,8 @@ import React, { useState } from 'react';
 const LocationModal = ({ currentLocation, onLocationSelect, onClose }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [showAllStates, setShowAllStates] = useState(false);
+  const [locLoading, setLocLoading] = useState(false);
+  const [locError, setLocError] = useState('');
 
   const popularCities = [
     { name: 'Ahmedabad', icon: '🕌' },
@@ -34,6 +36,46 @@ const LocationModal = ({ currentLocation, onLocationSelect, onClose }) => {
     }
   };
 
+  const handleUseCurrentLocation = async () => {
+    setLocError('');
+    if (!navigator.geolocation) {
+      setLocError('Location is not supported in this browser.');
+      return;
+    }
+
+    const confirmed = window.confirm('Allow this site to access your current location to show relevant cities?');
+    if (!confirmed) return;
+
+    setLocLoading(true);
+
+    const fail = () => {
+      setLocLoading(false);
+      setLocError('Unable to fetch your location. Please select a city manually.');
+    };
+
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const { latitude, longitude } = pos.coords;
+          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`);
+          const data = await res.json();
+          const addr = data && data.address ? data.address : {};
+          const city = addr.city || addr.town || addr.village || addr.suburb || addr.state || 'Current location';
+          const state = addr.state || '';
+          const label = state && !String(city).includes(state) ? `${city}, ${state}` : city;
+          onLocationSelect(label);
+          setLocLoading(false);
+        } catch (e) {
+          fail();
+        }
+      },
+      () => {
+        fail();
+      },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 }
+    );
+  };
+
   return (
     <div className="location-modal-overlay" onClick={onClose}>
       <div className="location-modal" onClick={(e) => e.stopPropagation()}>
@@ -54,10 +96,13 @@ const LocationModal = ({ currentLocation, onLocationSelect, onClose }) => {
             <span className="search-icon">🔍</span>
           </div>
           
-          <div className="use-current-location">
+          <div className="use-current-location" onClick={handleUseCurrentLocation}>
             <span className="location-icon">📍</span>
-            <span>Use Current Location</span>
+            <span>{locLoading ? 'Locating...' : 'Use Current Location'}</span>
           </div>
+          {locError && (
+            <div style={{ marginTop: 8, fontSize: 12, color: '#d12b38' }}>{locError}</div>
+          )}
           
           <div className="popular-cities-section">
             <h3>Popular Cities</h3>

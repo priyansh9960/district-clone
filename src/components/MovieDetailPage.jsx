@@ -39,6 +39,7 @@ const MovieDetailPage = () => {
   const [selectedDateIndex, setSelectedDateIndex] = useState(0);
   const [selectedCinemaId, setSelectedCinemaId] = useState(null);
   const [selectedShowTime, setSelectedShowTime] = useState(null);
+  const [filters, setFilters] = useState({ after6pm: false, type: null });
   const navigate = useNavigate();
 
   const getShowtimesForDate = (idx) => {
@@ -69,6 +70,19 @@ const MovieDetailPage = () => {
     navigate(`/booking/${slug}/${cinema.id}/${selectedDateIndex}/${tIndex}`);
   };
 
+  const parseTimeToMinutes = (label) => {
+    const m = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(label);
+    if (!m) return 0;
+    let h = parseInt(m[1], 10);
+    const min = parseInt(m[2], 10);
+    const mer = m[3].toUpperCase();
+    if (mer === 'PM' && h < 12) h += 12;
+    if (mer === 'AM' && h === 12) h = 0;
+    return h * 60 + min;
+  };
+
+  const visibleCinemas = cinemas.filter((c) => !filters.type || filters.type === c.type);
+
   return (
     <div className="movie-detail">
       <div className="container">
@@ -95,11 +109,11 @@ const MovieDetailPage = () => {
 
         <div className="movie-filters">
           <button className="filter-chip">Filters</button>
-          <button className="filter-chip">After 6 PM</button>
-          <button className="filter-chip">Recliners</button>
-          <button className="filter-chip">Wheelchair Friendly</button>
-          <button className="filter-chip">Premium Seats</button>
-          <button className="filter-chip">Couple Seats</button>
+          <button className={`filter-chip ${filters.after6pm ? 'active' : ''}`} onClick={() => setFilters({ ...filters, after6pm: !filters.after6pm })}>After 6 PM</button>
+          <button className={`filter-chip ${filters.type === 'RECLINERS' ? 'active' : ''}`} onClick={() => setFilters({ ...filters, type: filters.type === 'RECLINERS' ? null : 'RECLINERS' })}>Recliners</button>
+          <button className={`filter-chip ${filters.type === 'PREMIUM' ? 'active' : ''}`} onClick={() => setFilters({ ...filters, type: filters.type === 'PREMIUM' ? null : 'PREMIUM' })}>Premium Seats</button>
+          <button className="filter-chip" disabled>Wheelchair Friendly</button>
+          <button className="filter-chip" disabled>Couple Seats</button>
         </div>
 
         <div className="movie-legend">
@@ -113,7 +127,7 @@ const MovieDetailPage = () => {
         </div>
 
         <div className="cinema-list">
-          {cinemas.map((c) => (
+          {visibleCinemas.map((c) => (
             <div key={c.id} className="theatre-block">
               <div className="theatre-header">
                 <div className="theatre-left">
@@ -126,7 +140,7 @@ const MovieDetailPage = () => {
                 <button className="theatre-fav">♡</button>
               </div>
               <div className="showtimes">
-                {showtimesForSelectedDate.map((t, i) => (
+                {showtimesForSelectedDate.filter((t) => !filters.after6pm || parseTimeToMinutes(t) >= 18 * 60).map((t, i) => (
                   <button key={i} className={`showtime-chip ${selectedCinemaId === c.id && selectedShowTime === t ? 'active' : ''}`} onClick={() => { setSelectedCinemaId(c.id); setSelectedShowTime(t); onShowtimeClick(c, t, i); }}>
                     <div className="showtime-time">{t}</div>
                     <div className="showtime-type">{c.type}</div>
